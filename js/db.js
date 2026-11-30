@@ -1,6 +1,6 @@
 // IndexedDB 래퍼 — 모든 데이터는 폰 안에만 저장됩니다.
 const DB_NAME = 'opic-practice';
-const DB_VER = 2; // v2: 질문 AI 음성 캐시(qaudio) 추가
+const DB_VER = 3; // v2: 질문 AI 음성 캐시(qaudio) / v3: 내 답안 노트(notes)
 let dbPromise = null;
 
 export function openDB() {
@@ -26,6 +26,7 @@ export function openDB() {
       if (!db.objectStoreNames.contains('samples')) db.createObjectStore('samples');
       if (!db.objectStoreNames.contains('scripts')) db.createObjectStore('scripts', { keyPath: 'id' });
       if (!db.objectStoreNames.contains('qaudio')) db.createObjectStore('qaudio');
+      if (!db.objectStoreNames.contains('notes')) db.createObjectStore('notes', { keyPath: 'qid' });
     };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);

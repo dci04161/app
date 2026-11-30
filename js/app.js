@@ -13,6 +13,7 @@ import * as attempt from './views/attempt.js';
 import * as historyView from './views/history.js';
 import * as weak from './views/weak.js';
 import * as vocab from './views/vocab.js';
+import * as notes from './views/notes.js';
 import * as settingsView from './views/settings.js';
 
 // [경로 패턴, 모듈, 렌더 함수 이름, 하단 탭]
@@ -29,8 +30,10 @@ const ROUTES = [
   [/^\/attempt\/([\w-]+)$/, attempt, 'render', 'history'],
   [/^\/history$/, historyView, 'render', 'history'],
   [/^\/weak$/, weak, 'render', 'weak'],
-  [/^\/vocab$/, vocab, 'render', 'vocab'],
-  [/^\/vocab\/review$/, vocab, 'renderReview', 'vocab'],
+  [/^\/notes$/, notes, 'renderList', 'notes'],
+  [/^\/note\/([\w.:-]+)$/, notes, 'renderEditor', 'notes'],
+  [/^\/vocab$/, vocab, 'render', 'notes'],
+  [/^\/vocab\/review$/, vocab, 'renderReview', 'notes'],
   [/^\/settings$/, settingsView, 'render', null],
 ];
 

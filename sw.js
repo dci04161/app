@@ -1,12 +1,14 @@
 // 오픽 연습 서비스 워커: 온라인이면 항상 최신 파일(네트워크 우선), 오프라인이면 캐시 사용
-const CACHE = 'opic-app-v6';
+const CACHE = 'opic-app-v7';
 const SHELL = [
-  './', './index.html', './manifest.webmanifest', './css/app.css',
-  './js/app.js', './js/db.js', './js/settings.js', './js/ui.js', './js/recorder.js', './js/tts.js',
-  './js/gemini.js', './js/aivoice.js', './js/bank.js', './js/sets.js', './js/scriptmap.js', './js/scripts.js', './js/questions.js', './js/exam.js', './js/analysis.js', './js/lookup.js', './js/stats.js',
-  './js/views/home.js', './js/views/survey.js', './js/views/examstart.js', './js/views/practice.js', './js/views/runner.js',
-  './js/views/attempt.js', './js/views/examples.js', './js/views/history.js', './js/views/weak.js', './js/views/vocab.js', './js/views/settings.js',
-  './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png'
+  './', './index.html', './manifest.webmanifest', './css/app.css', './js/aivoice.js', './js/analysis.js',
+  './js/app.js', './js/bank.js', './js/db.js', './js/exam.js', './js/gemini.js', './js/lookup.js',
+  './js/notes.js', './js/questions.js', './js/recorder.js', './js/scriptmap.js', './js/scripts.js',
+  './js/sets.js', './js/settings.js', './js/stats.js', './js/tts.js', './js/ui.js', './js/views/attempt.js',
+  './js/views/examples.js', './js/views/examstart.js', './js/views/history.js', './js/views/home.js',
+  './js/views/notes.js', './js/views/practice.js', './js/views/runner.js', './js/views/settings.js',
+  './js/views/survey.js', './js/views/vocab.js', './js/views/weak.js', './icons/icon-192.png',
+  './icons/icon-512.png', './icons/maskable-512.png'
 ];
 
 self.addEventListener('install', (e) => {

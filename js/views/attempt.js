@@ -9,6 +9,7 @@ import { playQuestion } from '../aivoice.js';
 import { esc, enText, fmtTime, fmtDate, setTitle, toast } from '../ui.js';
 import { startSession } from './runner.js';
 import { openSample } from './practice.js';
+import { saveTextToNote } from './notes.js';
 
 const MEM_LABEL = { low: '낮음', medium: '보통', high: '높음' };
 
@@ -40,6 +41,7 @@ export async function render(view, attemptId) {
         <div class="row gap wrap">
           <button class="btn small" data-act="speakQ">🔊 질문 듣기</button>
           <button class="btn small" data-act="sample">📘 예시 답변</button>
+          <a class="btn small" href="#/note/${esc(q.id)}">📝 내 예시</a>
           <button class="btn small" data-act="retry">↻ 재도전</button>
         </div>
       </div>
@@ -99,6 +101,11 @@ export async function render(view, attemptId) {
     else if (act === 'stopSpeak') stopSpeak();
     else if (act === 'analyze') runAnalyze();
     else if (act === 'sample') openSample(q.id);
+    else if (act === 'toNote') {
+      const ok = await saveTextToNote(q.id, at.feedback?.improved_answer || '', { source: 'feedback', memo: at.feedback?.improved_answer_ko });
+      const cur = view.querySelector('[data-act=toNote]');
+      if (ok && cur) cur.outerHTML = `<a class="btn small primary mt" href="#/note/${esc(q.id)}">✏️ 내 예시 답변에서 고치기</a>`;
+    }
     else if (act === 'retry') startSession({ mode: 'practice', title: '재도전', qids: [q.id] });
     else if (act === 'saveExpr') {
       const x = at.feedback?.useful_expressions?.[Number(b.dataset.i)];
@@ -191,8 +198,10 @@ export function feedbackHtml(fb, q) {
     <div class="card">
       <div class="row between"><b>추천 답변 (IM2~IH)</b>
         <span><button class="btn tiny" data-act="speakImproved">🔊 듣기</button> <button class="btn tiny" data-act="stopSpeak">■</button></span></div>
+      <div class="small muted">내가 말한 내용을 바탕으로 AI가 고친 답변이에요. 내 예시 답변으로 저장하면 메모장처럼 직접 고쳐 쓸 수 있어요.</div>
       <div class="answer">${enText(fb.improved_answer)}</div>
       ${fb.improved_answer_ko ? `<details><summary>한국어 해석</summary><p>${esc(fb.improved_answer_ko)}</p></details>` : ''}
+      ${fb.improved_answer ? '<button class="btn small primary mt" data-act="toNote">📝 내 예시 답변으로 저장</button>' : ''}
     </div>
 
     ${fb.useful_expressions?.length ? `<div class="card"><b>외워둘 표현</b>

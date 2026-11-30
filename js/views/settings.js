@@ -8,9 +8,9 @@ import { SCRIPT_MAP } from '../scriptmap.js';
 import { getAll, put, clearStore } from '../db.js';
 import { esc, setTitle, toast, confirmBox } from '../ui.js';
 
-const APP_VERSION = '1.5.0';
+const APP_VERSION = '1.6.0';
 const SAMPLE_Q = 'You indicated in the survey that you like to go to the park. Describe a park you often go to.';
-const BACKUP_STORES = ['sessions', 'attempts', 'vocab', 'dict', 'samples', 'scripts'];
+const BACKUP_STORES = ['sessions', 'attempts', 'vocab', 'dict', 'samples', 'scripts', 'notes'];
 
 export async function render(view) {
   setTitle('설정');
@@ -68,7 +68,7 @@ export async function render(view) {
         <label class="btn small primary">스크립트 파일 불러오기<input type="file" id="scriptFile" accept="application/json,.json" hidden></label>
         <button class="btn small danger" id="scriptClear">스크립트 삭제</button>
       </div>
-      <p class="small muted">opic_scripts.json 파일을 한 번 불러오면 폰 안에만 저장되어, 연습 중 ‘💡 예시 답변’에서 교재 답변을 볼 수 있어요. 앱 코드나 GitHub에는 올라가지 않습니다.</p>
+      <p class="small muted">스크립트 파일(opic_scripts_IM3-IH.json 권장)을 한 번 불러오면 폰 안에만 저장되어, 연습 중 ‘💡 예시 답변’에서 교재 기반 답변을 볼 수 있어요. 다시 불러오면 기존 스크립트를 새 파일로 바꿉니다. 앱 코드나 GitHub에는 올라가지 않습니다.</p>
     </div>
 
     <button class="btn primary full" id="saveAll">설정 저장</button>
@@ -81,7 +81,7 @@ export async function render(view) {
         <label class="btn small">백업 불러오기<input type="file" id="importFile" accept="application/json,.json" hidden></label>
         <button class="btn small danger" id="wipeBtn">모든 데이터 삭제</button>
       </div>
-      <p class="small muted">백업에는 기록·분석 결과·단어장이 들어가며, 녹음 파일과 API 키는 포함되지 않습니다.</p>
+      <p class="small muted">백업에는 기록·분석 결과·단어장·내 예시 답변이 들어가며, 녹음 파일과 API 키는 포함되지 않습니다.</p>
     </div>
     <div class="small muted center">오픽 연습 v${APP_VERSION}</div>`;
 
@@ -124,7 +124,8 @@ export async function render(view) {
     const m = await scriptsMeta();
     const el = $v('scriptStatus');
     if (!el) return;
-    el.innerHTML = m ? `<span class="ok-text">✓ 불러옴</span> · 문서 ${m.docs}개 · 항목 ${m.items}개 · 예시 답변 ${m.scripts}개 · 질문 연결 ${m.linkedFound}/${m.linkedTotal}` : '아직 불러오지 않았어요. (교재 답변 없이도 AI 예시 답변은 볼 수 있어요)';
+    const v2 = m && (m.fileVersion || 1) >= 2;
+    el.innerHTML = m ? `<span class="ok-text">✓ 불러옴</span>${v2 ? ` · <b>${esc(m.level || 'IM3-IH')} 재구성판</b>` : ' · 교재 원문판'} · 문서 ${m.docs}개 · 항목 ${m.items}개 · 예시 답변 ${m.scripts}개 · 질문 연결 ${m.linkedFound}/${m.linkedTotal}${v2 ? '' : '<div class="small muted">IM3~IH 재구성판(opic_scripts_IM3-IH.json)을 불러오면 쉬운 수준의 답변·약술·조깅/걷기 답변이 추가되고, 원문은 접어서 볼 수 있어요.</div>'}` : '아직 불러오지 않았어요. (교재 답변 없이도 AI 예시 답변은 볼 수 있어요)';
   };
   paintScripts();
   $v('scriptFile').addEventListener('change', async (e) => {
@@ -230,7 +231,7 @@ export async function render(view) {
       const data = JSON.parse(await file.text());
       if (data.app !== 'opic-practice') throw new Error('이 앱의 백업 파일이 아닙니다');
       let n = 0;
-      for (const st of ['sessions', 'attempts', 'vocab', 'scripts']) {
+      for (const st of ['sessions', 'attempts', 'vocab', 'scripts', 'notes']) {
         for (const item of data[st] || []) { await put(st, item); n++; }
       }
       for (const item of data.dict || []) { if (item?.term) { await put('dict', item, String(item.term).toLowerCase()); n++; } }
@@ -250,8 +251,8 @@ export async function render(view) {
   });
 
   $v('wipeBtn').addEventListener('click', async () => {
-    if (!(await confirmBox('녹음·기록·단어장을 포함한 모든 데이터를 삭제합니다. 되돌릴 수 없습니다. (설정과 API 키는 유지)', '모두 삭제'))) return;
-    for (const st of ['sessions', 'attempts', 'audio', 'vocab', 'dict', 'samples', 'qaudio']) await clearStore(st);
+    if (!(await confirmBox('녹음·기록·단어장·내 예시 답변을 포함한 모든 데이터를 삭제합니다. 되돌릴 수 없습니다. (설정과 API 키는 유지)', '모두 삭제'))) return;
+    for (const st of ['sessions', 'attempts', 'audio', 'vocab', 'dict', 'samples', 'qaudio', 'notes']) await clearStore(st);
     toast('모든 데이터를 삭제했습니다');
     location.hash = '#/';
   });

@@ -4,6 +4,7 @@ import { lookupTerm, normalizeTerm, termKey, isSaved, saveVocab, removeVocab, al
 import { friendlyError } from '../gemini.js';
 import { speak, stopSpeak } from '../tts.js';
 import { esc, enText, setTitle, toast, confirmBox, fmtDate } from '../ui.js';
+import { segTabs } from './notes.js';
 
 /* ───── 조회 팝업 (모범답안 시트 위에도 뜨도록 별도 레이어) ───── */
 
@@ -97,7 +98,7 @@ export async function openLookup(rawTerm, context = '', saved = null) {
 export async function render(view) {
   setTitle('단어장');
   let list = await allVocab();
-  view.innerHTML = `
+  view.innerHTML = `${segTabs('vocab')}
     <div class="card">
       <form id="lkForm" class="row gap"><input id="lkInput" placeholder="단어·표현 직접 조회 (영어)" autocomplete="off" autocapitalize="off"><button class="btn primary">조회</button></form>
     </div>

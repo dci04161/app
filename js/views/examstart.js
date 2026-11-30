@@ -173,18 +173,22 @@ export async function render(view, setNo = null) {
   }
 
   function begin() {
+    // 기출 세트는 여기서 한 번만 구성 (안내에 표시한 교체 내용과 실제 출제가 같도록)
+    const built = setNo ? buildExamSet(setNo, survey) : null;
+    const replaced = built?.plan.replaced || [];
     view.innerHTML = `${stepHead()}
       <div class="card center">
         <div class="ava">🎧</div>
         <b>시험을 시작합니다</b>
         <p>${setNo ? `여우오픽 기출 <b>${setNo}회</b> · ` : ''}Self Assessment: <b>${level}단계</b> · 총 ${setNo || level > 2 ? 15 : 12}문항 · 40분</p>
-        ${setNo ? (() => { const r = buildExamSet(setNo, survey).plan.replaced; return r.length ? `<p class="small muted">내가 고르지 않은 서베이 주제가 있던 ${r.map((x) => `${x.at}번(${esc(x.from)})`).join(', ')} 콤보는 내 서베이 주제로 바뀌어 출제됩니다.</p>` : ''; })() : ''}
+        ${replaced.length ? `<p class="small muted">내가 고르지 않은 서베이 주제가 있던 ${replaced.map((x) => `${x.at}번(${esc(x.from)} → ${esc(x.to)})`).join(', ')} 콤보는 내 서베이 주제로 바뀌어 출제됩니다.</p>` : ''}
         <p class="small muted">시작하면 40분 타이머가 시작됩니다.</p>
       </div>
       <button class="btn primary big full" data-start>시험 시작</button>`;
-    view.querySelector('[data-start]').onclick = async () => {
+    view.querySelector('[data-start]').onclick = async (e) => {
+      e.currentTarget.disabled = true;
       await saveSettings({ difficulty: level });
-      const { qids, plan } = setNo ? buildExamSet(setNo, survey) : buildMockExam(survey, level);
+      const { qids, plan } = built || buildMockExam(survey, level);
       startSession({ mode: 'mock', title: '실전 모의고사', qids, plan, difficulty: level });
     };
   }

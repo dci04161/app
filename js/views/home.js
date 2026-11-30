@@ -12,7 +12,8 @@ import { INTRO } from '../questions.js';
 export async function render(view) {
   setTitle('오픽 연습');
   const s = settings();
-  const [attempts, sessions, vocab, stats] = await Promise.all([getAll('attempts'), getAll('sessions'), getAll('vocab'), computeStats()]);
+  const [attempts, sessions, vocab, notes, stats] = await Promise.all([getAll('attempts'), getAll('sessions'), getAll('vocab'), getAll('notes'), computeStats()]);
+  const noteCount = notes.filter((n) => n.text?.trim()).length;
   const pending = attempts.filter((a) => a.status === 'recorded' || a.status === 'error').sort((a, b) => a.createdAt - b.createdAt);
   const unfinished = sessions.filter((x) => !x.finishedAt && x.index < x.qids.length && x.index > 0).sort((a, b) => b.createdAt - a.createdAt)[0];
   const recent = attempts.filter((a) => a.feedback?.estimated_level).sort((a, b) => b.createdAt - a.createdAt).slice(0, 10);
@@ -21,10 +22,11 @@ export async function render(view) {
     ${!s.apiKey ? `<a class="card warn block" href="#/settings"><b>① Gemini API 키를 입력해 주세요</b><div class="small">AI 피드백·단어 뜻 조회에 필요합니다 (무료). 눌러서 설정으로 이동</div></a>` : ''}
     ${!s.survey ? `<a class="card warn block" href="#/survey"><b>${s.apiKey ? '' : '② '}서베이를 설정해 주세요</b><div class="small">실제 시험처럼 내가 고른 주제로 문제가 나옵니다</div></a>` : ''}
 
-    <div class="stats3">
+    <div class="stats4">
       <div><b>${esc(averageLevel(recent.map((a) => a.feedback.estimated_level)) || '-')}</b><span>최근 예상 등급</span></div>
       <div><b>${stats.count}</b><span>분석한 답변</span></div>
-      <div><b>${vocab.length}</b><span>단어장</span></div>
+      <a href="#/notes"><b>${noteCount}</b><span>내 예시 답변</span></a>
+      <a href="#/vocab"><b>${vocab.length}</b><span>단어장</span></a>
     </div>
 
     ${unfinished ? `<a class="card block" href="#/session/${unfinished.id}"><b>이어서 하기</b><div class="small muted">${esc(unfinished.title)} · ${unfinished.index}/${unfinished.qids.length} · ${fmtDate(unfinished.createdAt)}</div></a>` : ''}
@@ -40,17 +42,18 @@ export async function render(view) {
       <a class="btn big" href="#/practice">유형·주제별 연습</a>
       <button class="btn big" data-act="weak">약점 집중 연습</button>
       <button class="btn big" data-act="intro">자기소개 연습</button>
-      <a class="btn big" href="#/vocab/review">단어 복습</a>
+      <a class="btn big" href="#/notes">📝 내 예시 답변</a>
     </div>
 
     <div class="card small muted">
       <b>공부 팁</b>
       <ul>
+        <li>녹음 후 AI가 고친 답변을 ‘📝 내 예시 답변으로 저장’하고, 내 이야기에 맞게 직접 고쳐 나만의 예시를 만드세요.</li>
         <li>스크립트를 통째로 외우기보다 표현과 구조를 익혀 내 이야기로 바꿔 말하세요.</li>
         <li>답변은 1분 이상, 유형별 구조(묘사·경험·롤플레이)를 지키는 게 IH의 핵심입니다.</li>
         <li>같은 질문을 피드백 후 다시 녹음하면 효과가 큽니다.</li>
       </ul>
-      <a href="#/survey">Background Survey 미리 설정</a>
+      <a href="#/survey">Background Survey 미리 설정</a> · <a href="#/vocab/review">단어 복습</a>
     </div>`;
 
   view.addEventListener('click', async (e) => {

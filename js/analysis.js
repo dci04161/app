@@ -22,9 +22,18 @@ export const STRUCTURE_GUIDE = {
   adv_issue: '이슈 설명 → 원인과 실제 사례 → 영향 → 해결책과 내 의견',
 };
 
-const SYSTEM = `You are an experienced OPIc (ACTFL) rater and a supportive English speaking coach for a Korean adult learner whose target grade is IH.
+export const SYSTEM = `You are an experienced OPIc (ACTFL) rater and a supportive English speaking coach for a Korean adult learner whose target grade is IH.
 Write every explanation, comment and note in Korean (한국어). Write transcripts, corrections, the improved answer, and expressions in English.
 Be honest and specific. Never invent content that is not in the audio. Return ONLY valid JSON.`;
+
+/** 답변 스타일 팁 ('OPIc AL 정리 자료' PDF 기반) — 추천 답변·모범답안·노트 다듬기에 공통 적용 */
+export const STYLE_TIPS = `Speaking-style tips to apply naturally (do not overdo them):
+- Open with a short natural filler or reaction instead of jumping in (e.g. "Hmm... music... interesting. Let me see.", "Oh, my home? Well,").
+- Sprinkle a few fillers through the answer: you know, well, I mean, actually, I guess, you see, let me see.
+- Add feelings: easy ones (I was so happy / excited / disappointed / nervous / frustrated / embarrassed / relieved) and one or two vivid ones (breathtaking, picturesque, out of this world, finger-licking good, I was blown away).
+- Include one short concrete personal episode (when, where, who, what happened, how I felt) instead of listing many items.
+- Close with a short wrap-up line (e.g. "So yeah, that's pretty much it.", "That's all I wanted to say.", "Overall, ...").
+- Keep sentences short and speakable; one idea per sentence.`;
 
 function feedbackPrompt(q, attempt) {
   const s = settings();
@@ -48,11 +57,13 @@ Rules:
 - structure: whether the answer followed the expected structure and what was missing.
 - memorized: low/medium/high likelihood that the answer sounds recited from a memorized script (flat rhythm, unnaturally perfect sentences followed by breakdowns, content not matching the question), with a Korean comment.
 - pronunciation: only clearly noticeable issues you can actually hear, up to 5. Use an empty array if none.
-- improved_answer: rewrite the learner's OWN answer (keep their ideas, facts and experiences; fill gaps only with simple, plausible details) at IM2 to IH level — natural spoken English, mostly common vocabulary, a few connectors and natural fillers (you know, actually, I mean), about 130-180 words (around 1.5 minutes). Do NOT write at AL or native-essay level. Follow the expected structure.
+- improved_answer: rewrite the learner's OWN answer (keep their ideas, facts and experiences; fill gaps only with simple, plausible details) at IM2 to IH level — natural spoken English, mostly common vocabulary, a few connectors and natural fillers (you know, actually, I mean), about 130-180 words (around 1.5 minutes). Do NOT write at AL or native-essay level. Follow the expected structure and the speaking-style tips below.
 - improved_answer_ko: natural Korean translation of improved_answer.
 - useful_expressions: 3-6 expressions from improved_answer worth memorizing, with Korean meaning and a short example sentence.
 - priorities_ko: the 2-3 most important things to fix next time, in Korean, concrete and actionable.
 - summary_ko: 2-3 sentence overall comment in Korean.
+
+${STYLE_TIPS}
 
 JSON shape:
 {
@@ -218,6 +229,7 @@ Requirements:
 - Level: between IM2 and IH. Natural spoken English, mostly common words, some connectors and natural fillers (well, you know, actually). NOT AL/native-essay level, no rare vocabulary.
 - Length: about 130-180 words (about 1.5 minutes when spoken). Role-play "ask" questions: 3-4 questions in a phone-call style.
 - Follow the expected structure.
+${STYLE_TIPS}
 Return ONLY JSON:
 {"answer": "", "answer_ko": "(natural Korean translation)", "structure_ko": ["(each part of the answer in Korean, short)"], "key_expressions": [{"expression": "", "meaning_ko": ""}], "tip_ko": "(one practical tip in Korean)"}`;
 }

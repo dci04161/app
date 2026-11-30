@@ -8,6 +8,12 @@ import { playQuestion } from '../aivoice.js';
 import { esc, enText, setTitle, openSheet, toast } from '../ui.js';
 import { startSession } from './runner.js';
 import { openExamples } from './examples.js';
+import { getAll } from '../db.js';
+
+// 내 예시 답변이 있는 질문 id (질문 카드에 표시)
+async function noteIds() {
+  try { return new Set((await getAll('notes')).filter((n) => n.text?.trim()).map((n) => n.qid)); } catch { return new Set(); }
+}
 
 export function startMock(setNo) {
   // 실제 시험과 같은 시작 절차(오리엔테이션 → 서베이 → Self Assessment → 사전 점검 → 샘플 질문)로 이동
@@ -16,15 +22,16 @@ export function startMock(setNo) {
 
 const srcTag = (src) => `<span class="tag src-${src}">${esc(SRC_LABELS[src] || '')}</span>`;
 
-function questionCard(q) {
+function questionCard(q, mine = new Set()) {
   return `
     <div class="card">
-      <div class="small"><span class="tag">${esc(TYPE_LABELS[q.type])}</span> ${srcTag(q.src)}</div>
+      <div class="small"><span class="tag">${esc(TYPE_LABELS[q.type])}</span> ${srcTag(q.src)}${mine.has(q.id) ? ' <span class="tag note-tag">📝 내 예시 있음</span>' : ''}</div>
       <div class="q-text">${enText(q.text)}</div>
       <div class="row gap wrap">
         <button class="btn small primary" data-one="${q.id}">● 연습</button>
         <button class="btn small" data-say="${q.id}">🔊 듣기</button>
         <button class="btn small" data-sample="${q.id}">📘 예시 답변</button>
+        <a class="btn small" href="#/note/${esc(q.id)}">📝 내 예시</a>
       </div>
     </div>`;
 }
@@ -103,6 +110,7 @@ export async function renderTopic(view, tid) {
   const sets = ALL_RP_SETS.filter((x) => x.topic === tid);
   const order = ['desc', 'routine', 'compare', 'exp', 'adv_compare', 'adv_issue'];
   const sorted = [...qs].sort((a, b) => order.indexOf(a.type) - order.indexOf(b.type));
+  const mine = await noteIds();
 
   view.innerHTML = `
     <div class="card">
@@ -113,7 +121,7 @@ export async function renderTopic(view, tid) {
       </div>
       ${sets.length ? `<div class="small mt">관련 롤플레이: ${sets.map((x) => `<a href="#/rp/${x.id}">${esc(x.label)}</a>`).join(' · ')}</div>` : ''}
     </div>
-    ${sorted.map(questionCard).join('')}`;
+    ${sorted.map((q) => questionCard(q, mine)).join('')}`;
 
   view.addEventListener('click', (e) => {
     const b = e.target.closest('button');
@@ -133,12 +141,13 @@ export async function renderRpSet(view, setId) {
   if (!set) { view.innerHTML = '<div class="card">롤플레이 세트를 찾을 수 없습니다.</div>'; return; }
   setTitle(`롤플레이 · ${set.label}`);
   const qs = questionsOfRpSet(setId);
+  const mine = await noteIds();
   view.innerHTML = `
     <div class="card">
       <div class="small muted">11 질문하기 → 12 문제 해결·대안 → 13 관련 경험 · 연습할 때마다 버전이 무작위로 바뀝니다</div>
       <button class="btn primary mt" data-run>세트 연습 (3문항)</button>
     </div>
-    ${['rp_ask', 'rp_solve', 'rp_exp'].map((type) => `<div class="section-label">${esc(TYPE_LABELS[type])}</div>${qs.filter((q) => q.type === type).map(questionCard).join('')}`).join('')}`;
+    ${['rp_ask', 'rp_solve', 'rp_exp'].map((type) => `<div class="section-label">${esc(TYPE_LABELS[type])}</div>${qs.filter((q) => q.type === type).map((q) => questionCard(q, mine)).join('')}`).join('')}`;
   view.querySelector('[data-run]').addEventListener('click', () => {
     const pick = (type) => { const c = qs.filter((q) => q.type === type); return c[Math.floor(Math.random() * c.length)].id; };
     startSession({ mode: 'practice', title: `롤플레이 · ${set.label}`, qids: [pick('rp_ask'), pick('rp_solve'), pick('rp_exp')] });

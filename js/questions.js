@@ -920,6 +920,20 @@ export const SURVEY = {
   minActivities: 12,
 };
 
+/** 내 실제 서베이 선택 (기본값). 설정에서 다른 값을 저장하면 그 값을 사용 */
+export const MY_SURVEY = Object.freeze({
+  job: '일 경험 없음',
+  student: '아니요',
+  classRecent: '수강 후 5년 이상 지남',
+  residence: '개인주택이나 아파트에 홀로 거주',
+  activities: Object.freeze([
+    'movie', 'performance', 'concert', 'shopping', 'tv',      // 여가: 영화보기·공연보기·콘서트보기·쇼핑하기·TV 시청하기
+    'music',                                                  // 취미: 음악 감상하기
+    'jogging', 'walking', 'no_ex',                            // 운동: 조깅·걷기·운동을 전혀 하지 않음
+    'home_vacation', 'domestic_travel', 'overseas_travel',    // 휴가: 집에서 보내는 휴가·국내 여행·해외 여행
+  ]),
+});
+
 /** 서베이 하위 질문 중 지금 답에 따라 보여야 하는 것 */
 export function visibleParts(answers) {
   return SURVEY.parts.filter((p) => !p.when || p.when(answers || {}));
