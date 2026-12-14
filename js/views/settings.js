@@ -8,7 +8,7 @@ import { SCRIPT_MAP } from '../scriptmap.js';
 import { getAll, put, clearStore } from '../db.js';
 import { esc, setTitle, toast, confirmBox } from '../ui.js';
 
-const APP_VERSION = '1.6.0';
+const APP_VERSION = '1.7.0';
 const SAMPLE_Q = 'You indicated in the survey that you like to go to the park. Describe a park you often go to.';
 const BACKUP_STORES = ['sessions', 'attempts', 'vocab', 'dict', 'samples', 'scripts', 'notes'];
 
@@ -125,7 +125,7 @@ export async function render(view) {
     const el = $v('scriptStatus');
     if (!el) return;
     const v2 = m && (m.fileVersion || 1) >= 2;
-    el.innerHTML = m ? `<span class="ok-text">✓ 불러옴</span>${v2 ? ` · <b>${esc(m.level || 'IM3-IH')} 재구성판</b>` : ' · 교재 원문판'} · 문서 ${m.docs}개 · 항목 ${m.items}개 · 예시 답변 ${m.scripts}개 · 질문 연결 ${m.linkedFound}/${m.linkedTotal}${v2 ? '' : '<div class="small muted">IM3~IH 재구성판(opic_scripts_IM3-IH.json)을 불러오면 쉬운 수준의 답변·약술·조깅/걷기 답변이 추가되고, 원문은 접어서 볼 수 있어요.</div>'}` : '아직 불러오지 않았어요. (교재 답변 없이도 AI 예시 답변은 볼 수 있어요)';
+    el.innerHTML = m ? `<span class="ok-text">✓ 불러옴</span>${v2 ? ` · <b>${esc(m.level || 'IM3-IH')} 재구성판</b>` : ' · 교재 원문판'} · 문서 ${m.docs}개 · 항목 ${m.items}개 · 예시 답변 ${m.scripts}개 · 질문 연결 ${m.linkedFound}/${m.linkedTotal}${m.qTotal ? ` · 참고 스크립트 있는 질문 ${m.qCovered}/${m.qTotal}` : ''}${m.fileVersion >= 3 ? '' : v2 ? '<div class="small muted">최신 파일(v3)을 불러오면 교재 답변이 없던 질문에도 ‘공용 뼈대 + 주제 요소’ 참고 스크립트가 생겨요.</div>' : ''}${v2 ? '' : '<div class="small muted">IM3~IH 재구성판(opic_scripts_IM3-IH.json)을 불러오면 쉬운 수준의 답변·약술·조깅/걷기 답변이 추가되고, 원문은 접어서 볼 수 있어요.</div>'}` : '아직 불러오지 않았어요. (교재 답변 없이도 AI 예시 답변은 볼 수 있어요)';
   };
   paintScripts();
   $v('scriptFile').addEventListener('change', async (e) => {

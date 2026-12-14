@@ -246,3 +246,36 @@ audio { width: 100%; margin-top: 8px; }
 .ex-original .answer { color: var(--muted); }
 .ex-common { border: 1px dashed var(--line); border-radius: 12px; padding: 8px 10px; }
 .ex-common > summary { cursor: pointer; }
+
+/* ───── 참고 스크립트 패널 (v1.7) ───── */
+.ref-panel { border-color: var(--primary); }
+.seg button { flex: 1; text-align: center; padding: 8px 2px; border-radius: 9px; color: var(--muted); font-weight: 700; font-size: 13.5px; background: transparent; border: 0; font-family: inherit; cursor: pointer; }
+.seg button.on { background: var(--card); color: var(--text); }
+.ref-tabs { margin-bottom: 6px; }
+.ref-tools { margin-bottom: 4px; }
+.ref-script { margin: 6px 0 10px; }
+.ref-script + .ref-script { border-top: 1px dashed var(--line); padding-top: 8px; }
+.ref-elems { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0; }
+.ref-elems .chip { padding: 4px 10px; font-size: 13px; border-color: var(--primary); }
+.ref-outline { background: var(--accent-bg); border-radius: 10px; padding: 6px 10px; margin: 6px 0; }
+.ref-steps { margin: 6px 0 2px; padding-left: 22px; font-size: 15px; line-height: 1.55; }
+.ref-steps li { margin: 2px 0; }
+.ref-text p { margin: 0 0 2px; }
+.ref-common { margin: 8px 0; }
+.ref-common > summary { padding: 6px 0; }
+.ref-pick { margin-bottom: 6px; }
+.ref-more { margin-top: 10px; }
+.tag.ref-tag { background: var(--warn-bg); color: var(--warn); }
+.tag.primary-tag { background: var(--primary); color: var(--primary-ink); }
+.level small { font-weight: 600; font-size: 12px; opacity: .8; margin-left: 2px; }
+.spinner.inline { display: inline-block; width: 14px; height: 14px; border-width: 2px; margin: 0 4px -2px 0; }
+
+/* ───── 복습 ───── */
+.stats3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.stats3 > div { background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 10px 4px; text-align: center; }
+.stats3 b { display: block; font-size: 20px; color: var(--primary); }
+.stats3 b.bad { color: var(--bad); }
+.stats3 b.ok-text { color: var(--ok); }
+.stats3 span { font-size: 11.5px; color: var(--muted); }
+.btn.warnbtn { border-color: var(--warn); color: var(--warn); }
+.retry-item .q-preview { margin: 4px 0; }

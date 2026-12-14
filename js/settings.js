@@ -7,6 +7,10 @@ export const DEFAULTS = {
   lookupModel: 'gemini-3.5-flash-lite',
   difficulty: 5,
   autoRecord: true,
+  mockHints: true,                     // 모의고사 중 참고 스크립트 버튼 (연습용)
+  mockInstantScore: true,              // 모의고사 문항마다 바로 채점 (연습용)
+  retryLevel: 'IM3',                   // 복습: 이 등급 이하면 '점수 낮은 문항'
+  retryStrict: true,                   // 복습: 참고 보고 받은 점수는 통과로 치지 않음
   ttsRate: 0.95,
   ttsVoice: '',
   voiceMode: 'ai',                     // 'ai' = Gemini AI 음성으로 질문 읽기, 'device' = 폰 내장 음성

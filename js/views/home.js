@@ -8,11 +8,13 @@ import { buildTypePractice } from '../exam.js';
 import { computeStats } from '../stats.js';
 import { startSession } from './runner.js';
 import { INTRO } from '../questions.js';
+import { questionBoard } from '../retry.js';
 
 export async function render(view) {
   setTitle('오픽 연습');
   const s = settings();
-  const [attempts, sessions, vocab, notes, stats] = await Promise.all([getAll('attempts'), getAll('sessions'), getAll('vocab'), getAll('notes'), computeStats()]);
+  const [attempts, sessions, vocab, notes, stats, board] = await Promise.all([getAll('attempts'), getAll('sessions'), getAll('vocab'), getAll('notes'), computeStats(), questionBoard()]);
+  const weakQ = board.filter((x) => x.weak).length;
   const noteCount = notes.filter((n) => n.text?.trim()).length;
   const pending = attempts.filter((a) => a.status === 'recorded' || a.status === 'error').sort((a, b) => a.createdAt - b.createdAt);
   const unfinished = sessions.filter((x) => !x.finishedAt && x.index < x.qids.length && x.index > 0).sort((a, b) => b.createdAt - a.createdAt)[0];
@@ -38,6 +40,7 @@ export async function render(view) {
 
     <button class="btn primary big full" data-act="mock">🎧 실전 모의고사 (내 서베이)</button>
     <button class="btn big full" data-act="set">📝 여우오픽 기출 세트 (1~30회 중 무작위)</button>
+    ${board.length ? `<a class="btn big full ${weakQ ? 'warnbtn' : ''}" href="#/retry">🔁 점수 낮은 문항 복습 ${weakQ ? `(${weakQ}문항)` : '· 모두 통과'}</a>` : ''}
     <div class="grid2">
       <a class="btn big" href="#/practice">유형·주제별 연습</a>
       <button class="btn big" data-act="weak">약점 집중 연습</button>

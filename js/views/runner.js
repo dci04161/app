@@ -9,7 +9,8 @@ import { Recorder, recordingSupported } from '../recorder.js';
 import { stopSpeak, ttsSupported } from '../tts.js';
 import { playQuestion as playQ, aiVoiceEnabled, prefetchQuestions } from '../aivoice.js';
 import { esc, enText, fmtTime, setTitle, toast, confirmBox } from '../ui.js';
-import { mountExamples } from './examples.js';
+import { mountReference } from './reference.js';
+import { analyzeAttempt, overallScore } from '../analysis.js';
 
 const MAX_SEC = 240;               // 한 답변이 4분을 넘으면 자동 종료
 const EXAM_LIMIT_MS = 40 * 60 * 1000; // 실제 시험 전체 40분
@@ -21,8 +22,9 @@ export function mockTitle(s) {
   return s.plan?.setNo ? `여우오픽 기출 ${s.plan.setNo}회 (${lv})` : `실전 모의고사 ${lv}`;
 }
 
-export async function createSession({ mode, title, qids, plan = null, difficulty = null }) {
+export async function createSession({ mode, title, qids, plan = null, difficulty = null, hints = true, instantScore = false }) {
   const s = {
+    hints: !!hints, instantScore: !!instantScore, // 모의고사 연습 옵션: 참고 스크립트 보기 / 문항마다 바로 채점
     id: uid('s'), mode, title, qids, plan,
     answers: qids.map(() => null), index: 0,
     createdAt: Date.now(), finishedAt: null,
@@ -59,6 +61,11 @@ export async function render(view, sessionId) {
   let alive = true; let nextCleanup = null;
   let replayLeft = 1; let state = 'idle'; // idle | speaking | ready | recording | saving
   let showText = !mock;
+  const hints = !mock || session.hints === true;   // 참고 스크립트 버튼 (연습은 항상, 모의고사는 선택)
+  const REF_KEY = `opic.refOpen.${session.id}`;
+  const refRemembered = () => { try { return sessionStorage.getItem(REF_KEY) === '1'; } catch { return false; } };
+  const rememberRef = (on) => { try { sessionStorage.setItem(REF_KEY, on ? '1' : '0'); } catch { /* 무시 */ } };
+  let usedRef = false; // 이 문항에서 참고 패널을 봤는지 (기록에 남김)
   let t0 = Date.now(); // 마지막으로 시간을 저장한 시각 (40분 계산용)
   const examMs = () => (session.examElapsed || 0) + (Date.now() - t0);
 
@@ -79,9 +86,9 @@ export async function render(view, sessionId) {
         <div id="qState" class="q-state">${mock ? 'Play 버튼을 누르면 질문이 나옵니다.' : '질문을 들을 준비가 되면 아래 버튼을 누르세요.'}</div>
         <div id="qText" class="q-text ${showText ? '' : 'hidden'}">${enText(q.text)}</div>
         ${mock ? '' : `<button id="toggleText" class="link">${showText ? '질문 숨기기' : '질문 텍스트 보기'}</button>`}
-        ${mock ? '' : '<button id="exBtn" class="btn small mt">💡 예시 답변 보기</button>'}
+        ${hints ? '<button id="refBtn" class="btn small mt">📋 참고 스크립트 보기</button>' : ''}
+        ${mock && session.instantScore && session.index > 0 ? '<div id="prevScore" class="small muted mt"></div>' : ''}
       </div>
-      ${mock ? '' : '<div id="exPanel" class="card ex-panel hidden"></div>'}
 
       <div id="recBox" class="rec-box hidden">
         <div class="rec-time" id="recTime">0:00</div>
@@ -102,6 +109,7 @@ export async function render(view, sessionId) {
           <button id="quitBtn" class="btn ghost">${mock ? '시험 중단' : '그만하기'}</button>
         </div>
       </div>
+      ${hints ? `<div id="refPanel" class="card ref-panel hidden">${mock ? '<div class="small muted">연습용 참고 화면이에요 (실제 시험에는 없어요). 참고하고 답한 문항은 결과에 ‘참고함’으로 표시돼요.</div>' : ''}<div id="refBox"></div></div>` : ''}
       ${mock ? '<div class="small muted center">질문 텍스트는 보이지 않습니다. 다시 듣기는 질문이 끝난 뒤 5초 안에 한 번만 가능하며, 전체 40분이 지나면 시험이 종료됩니다.</div>' : ''}
       ${!recordingSupported() ? '<div class="card error">이 브라우저는 녹음을 지원하지 않습니다. 안드로이드 크롬에서 열어 주세요.</div>' : ''}
       ${!ttsSupported() && !aiVoiceEnabled() ? '<div class="card warn">이 브라우저는 음성 읽기(TTS)를 지원하지 않아 질문을 텍스트로 보여줍니다.</div>' : ''}
@@ -117,14 +125,37 @@ export async function render(view, sessionId) {
   const nextQ = getQuestion(session.qids[session.index + 1] || '');
   const prefetch = nextQ ? prefetchQuestions([nextQ.text]) : null;
 
-  let exLoaded = false;
-  el('exBtn')?.addEventListener('click', () => {
-    const p = el('exPanel');
-    const open = p.classList.contains('hidden');
+  let refLoaded = false;
+  function setRef(open) {
+    const p = el('refPanel');
+    if (!p) return;
     p.classList.toggle('hidden', !open);
-    el('exBtn').textContent = open ? '💡 예시 답변 접기' : '💡 예시 답변 보기';
-    if (open && !exLoaded) { exLoaded = true; mountExamples(p, q.id); }
-  });
+    el('refBtn').textContent = open ? '📋 참고 스크립트 접기' : '📋 참고 스크립트 보기';
+    rememberRef(open);
+    if (open) usedRef = true;
+    if (open && !refLoaded) { refLoaded = true; mountReference(el('refBox'), q.id, { exam: mock }); }
+  }
+  el('refBtn')?.addEventListener('click', () => setRef(el('refPanel').classList.contains('hidden')));
+  if (hints && refRemembered()) setRef(true); // 앞 문항에서 펼쳐 두었으면 계속 펼침
+
+  // 모의고사 '문항마다 바로 채점': 직전 문항 결과를 작게 표시
+  let scoreTimer = null;
+  async function showPrevScore() {
+    const box = el('prevScore');
+    if (!box) return;
+    const prevId = session.answers[session.index - 1];
+    if (!prevId || prevId === 'skipped') { box.textContent = '직전 문항: 답변 없음'; return; }
+    const a = await get('attempts', prevId);
+    if (!alive || !a) return;
+    if (a.status === 'done' && a.feedback) {
+      const sc = overallScore(a.feedback);
+      box.innerHTML = `직전 문항 채점: <b>${a.feedback.estimated_level || '-'}</b>${sc != null ? ` · ${sc.toFixed(1)}점` : ''}`;
+      return;
+    }
+    box.textContent = a.status === 'error' ? '직전 문항 채점 실패 (시험 후 다시 분석할 수 있어요)' : '직전 문항 채점 중…';
+    scoreTimer = setTimeout(showPrevScore, 3000);
+  }
+  showPrevScore();
 
   el('toggleText')?.addEventListener('click', () => {
     showText = !showText;
@@ -225,6 +256,7 @@ export async function render(view, sessionId) {
       id: uid('a'), sessionId: session.id, qid: q.id, qtype: q.type, topic: q.topic, qtext: q.text,
       createdAt: Date.now(), duration: result.duration, mime: result.blob.type,
       status: 'recorded', error: '', feedback: null, stats: null,
+      usedRef, // 참고 스크립트를 보고 답했는지
     };
     await put('audio', result.blob, at.id);
     await put('attempts', at);
@@ -246,6 +278,7 @@ export async function render(view, sessionId) {
       return;
     }
     await advance();
+    if (mock && session.instantScore) analyzeAttempt(at.id).catch(() => {}); // 뒤에서 채점 (다음 문항은 바로 진행)
     if (mock) goNext();
     else location.hash = `#/attempt/${at.id}`;
   }
@@ -269,7 +302,11 @@ export async function render(view, sessionId) {
     clearInterval(clock);
     alive = false;
     stopSpeak(); clearTimeout(replayTimer);
-    if (state === 'recording') { stopTimers(); await saveRecording(); }
+    if (state === 'recording') {
+      stopTimers();
+      const at = await saveRecording();
+      if (at && session.instantScore) analyzeAttempt(at.id).catch(() => {});
+    }
     else rec.cancel();
     session.examElapsed = EXAM_LIMIT_MS;
     session.timeUp = true;
@@ -313,7 +350,7 @@ export async function render(view, sessionId) {
     }
     alive = false;
     prefetch?.cancel();
-    stopTimers(); clearInterval(clock); clearTimeout(replayTimer);
+    stopTimers(); clearInterval(clock); clearTimeout(replayTimer); clearTimeout(scoreTimer);
     rec.cancel(); stopSpeak();
   }
   return () => { cleanupAll(); if (typeof nextCleanup === 'function') nextCleanup(); };

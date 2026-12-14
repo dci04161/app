@@ -16,6 +16,7 @@ export async function render(view) {
   }
   const weakScores = [...st.scores].filter((x) => x.avg != null).sort((a, b) => a.avg - b.avg);
   view.innerHTML = `
+    <a class="btn big full" href="#/retry">🔁 문항별 점수 · 점수 낮은 문항 복습</a>
     <div class="card">
       <div class="row between"><b>최근 10개 평균 예상 등급</b><span class="level big">${esc(st.recentLevel || '-')}</span></div>
       <div class="small muted">분석한 답변 ${st.count}개 기준 · 평균 말하기 속도 ${st.avgWpm ?? '-'} wpm (보통 100~140 wpm이면 자연스러움)</div>

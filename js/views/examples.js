@@ -48,7 +48,7 @@ function commonHtml(list) {
   return `<details class="ex-common mt"><summary><b>🧩 공용 스크립트로 답하기</b> <span class="small muted">(${list.length}개 · 슬롯 단어만 바꿔 쓰기)</span></summary>
     ${list.map((r) => r.scripts.map((s) => `
       <div class="ex-script">
-        <div class="small"><span class="tag level-tag">${esc(r.header.replace(/^\[공용 \d\]\s*/, ''))}</span></div>
+        <div class="small"><span class="tag level-tag">${esc(r.header.replace(/^\[공용[^\]]*\]\s*/, ''))}</span></div>
         ${s.outline ? `<details class="ex-outline"><summary class="small">📝 말할 순서 (약술)</summary><p class="small pre">${esc(s.outline)}</p></details>` : ''}
         <div class="answer">${scriptBlock(s.text)}</div>
         <div class="row gap wrap"><button class="btn tiny" data-ex="say" data-text="${esc(s.text)}">🔊 듣기</button>

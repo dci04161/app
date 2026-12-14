@@ -12,6 +12,7 @@ import * as runner from './views/runner.js';
 import * as attempt from './views/attempt.js';
 import * as historyView from './views/history.js';
 import * as weak from './views/weak.js';
+import * as retry from './views/retry.js';
 import * as vocab from './views/vocab.js';
 import * as notes from './views/notes.js';
 import * as settingsView from './views/settings.js';
@@ -30,6 +31,7 @@ const ROUTES = [
   [/^\/attempt\/([\w-]+)$/, attempt, 'render', 'history'],
   [/^\/history$/, historyView, 'render', 'history'],
   [/^\/weak$/, weak, 'render', 'weak'],
+  [/^\/retry$/, retry, 'render', 'weak'],
   [/^\/notes$/, notes, 'renderList', 'notes'],
   [/^\/note\/([\w.:-]+)$/, notes, 'renderEditor', 'notes'],
   [/^\/vocab$/, vocab, 'render', 'notes'],

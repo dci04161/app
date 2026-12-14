@@ -184,12 +184,21 @@ export async function render(view, setNo = null) {
         ${replaced.length ? `<p class="small muted">내가 고르지 않은 서베이 주제가 있던 ${replaced.map((x) => `${x.at}번(${esc(x.from)} → ${esc(x.to)})`).join(', ')} 콤보는 내 서베이 주제로 바뀌어 출제됩니다.</p>` : ''}
         <p class="small muted">시작하면 40분 타이머가 시작됩니다.</p>
       </div>
+      <div class="card">
+        <b>연습용 옵션</b> <span class="small muted">(실제 시험에는 없는 기능 · 끄면 실전과 똑같이 진행)</span>
+        <label class="opt"><input type="checkbox" id="optHints" ${settings().mockHints !== false ? 'checked' : ''}> 📋 문항마다 <b>참고 스크립트</b> 보기 버튼 표시 (맞춤 예시·공용 뼈대·내 예시)</label>
+        <label class="opt"><input type="checkbox" id="optInstant" ${settings().mockInstantScore !== false ? 'checked' : ''}> ⚡ 답변할 때마다 <b>문항별로 바로 채점</b> (다음 문항은 바로 진행, 채점은 뒤에서)</label>
+        <div class="small muted">참고하고 답한 문항은 결과에 ‘참고함’으로 표시되고, 점수가 낮은 문항은 ‘복습’에서 모아 다시 연습할 수 있어요.</div>
+      </div>
       <button class="btn primary big full" data-start>시험 시작</button>`;
     view.querySelector('[data-start]').onclick = async (e) => {
       e.currentTarget.disabled = true;
-      await saveSettings({ difficulty: level });
+      const hints = !!view.querySelector('#optHints')?.checked;
+      const instantScore = !!view.querySelector('#optInstant')?.checked;
+      if (instantScore && !settings().apiKey) toast('API 키가 없어 바로 채점은 할 수 없어요. 설정에서 키를 넣어 주세요.', 3500);
+      await saveSettings({ difficulty: level, mockHints: hints, mockInstantScore: instantScore });
       const { qids, plan } = built || buildMockExam(survey, level);
-      startSession({ mode: 'mock', title: '실전 모의고사', qids, plan, difficulty: level });
+      startSession({ mode: 'mock', title: '실전 모의고사', qids, plan, difficulty: level, hints, instantScore: instantScore && !!settings().apiKey });
     };
   }
 
